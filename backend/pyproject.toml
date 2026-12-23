@@ -10,6 +10,7 @@ dependencies = [
     "psycopg[binary,pool]>=3.3",
     "redis>=6.2",
     "celery>=5.7,<6",
+    "packaging>=24",  # kombu imports it for the Redis transport without declaring it
     "aiogram>=3.34,<4",
     "httpx>=0.28",
     "argon2-cffi>=25.1",

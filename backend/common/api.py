@@ -14,9 +14,12 @@ from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, User
 from rest_framework.views import exception_handler as drf_exception_handler
 from rest_framework.views import set_rollback
 
+from . import messages
 from .actor import Actor
 from .errors import DomainError
 from .money import MAX_AMOUNT
+
+messages.install()
 
 
 class DefaultPagination(PageNumberPagination):

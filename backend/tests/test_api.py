@@ -247,3 +247,12 @@ def test_artist_pages_show_money(admin_api, producer_api, artist, producer, sett
 def test_health(admin_api):
     assert admin_api.get("/healthz").json() == {"status": "ok"}
     assert admin_api.get("/readyz").status_code == 200
+
+
+def test_built_in_errors_are_in_uzbek(admin_api, client, artist):
+    fields = admin_api.send("services", {"artist": None, "agreed_amount": "", "event_date": "x"}).json()["fields"]
+    assert fields["artist"] == ["Bu maydonni to'ldiring."]
+    assert fields["agreed_amount"] == ["Son kiriting."]
+    assert fields["event_date"] == ["Sana noto'g'ri."]
+    assert admin_api.send("services", {}).json()["fields"]["artist"] == ["Bu maydonni to'ldiring."]
+    assert client.get("/api/v1/services").json()["message"] == "Avval tizimga kiring."

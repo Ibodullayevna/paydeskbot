@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "@fontsource-variable/onest/wght.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f3f5f8;
+  --surface: #ffffff;
+  --sunken: #f3f5f8;
+  --line: #dfe4ec;
+  --ink: #14213d;
+  --muted: #5b6780;
+  --accent: #1b64be;
+  --accent-soft: #e6effa;
+  --on-accent: #ffffff;
+  --good: #006c10;
+  --good-soft: #e3f3e5;
+  --warn: #865300;
+  --warn-soft: #fdf0d5;
+  --bad: #b3262a;
+  --bad-soft: #fbe7e7;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #10151f;
+  --surface: #191f2b;
+  --sunken: #222a39;
+  --line: #2d3647;
+  --ink: #edf1f8;
+  --muted: #9ba7bd;
+  --accent: #6aabf1;
+  --accent-soft: #1d3150;
+  --on-accent: #0d1a2c;
+  --good: #58c968;
+  --good-soft: #18331e;
+  --warn: #f0b44c;
+  --warn-soft: #3a2d14;
+  --bad: #f38080;
+  --bad-soft: #40201f;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  button:not(:disabled),
+  [role="button"],
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  dialog {
+    color: inherit;
+  }
+}
+
+@utility money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
