@@ -360,7 +360,7 @@ export function FilterSelect({ label, value, onChange, items }: { label: string;
 }
 
 export function DateRange({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
-  const style = cx(INPUT, "w-auto min-w-0 flex-1 border-line text-sm sm:flex-none");
+  const style = cx(INPUT, "w-auto min-w-0 flex-1 border-line text-sm sm:w-40 sm:flex-none");
   return (
     <div className="flex w-full items-center gap-2 sm:w-auto">
       <input type="date" aria-label="Boshlanish sanasi" value={from} max={to || undefined} onChange={(event) => onChange(event.target.value, to)} className={style} />
