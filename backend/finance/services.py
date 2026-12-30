@@ -1,4 +1,4 @@
-from decimal import Decimal
+from typing import Any
 
 from django.db import transaction
 
@@ -12,16 +12,16 @@ from .models import FinanceConfig
 class FinanceConfigService:
     @staticmethod
     @transaction.atomic
-    def update(actor: Actor, *, admin_percentage: Decimal) -> FinanceConfig:
-        """Applies to services created from now on; existing agreements keep their own percentage."""
+    def update(actor: Actor, **changes: Any) -> FinanceConfig:
+        """Applies to weddings recorded from now on; existing ones keep their own percentage."""
         actor.require_admin()
-        validate_percentage(admin_percentage, "Administrator komissiyasi")
+        if "admin_percentage" in changes:
+            validate_percentage(changes["admin_percentage"], "Admin haqi")
         FinanceConfig.current()
         config = FinanceConfig.objects.select_for_update().get(pk=1)
-        old = {"admin_percentage": config.admin_percentage}
-        config.admin_percentage = admin_percentage
+        old = {name: getattr(config, name) for name in changes}
+        for name, value in changes.items():
+            setattr(config, name, value)
         config.save()
-        AuditService.record_change(
-            actor, "finance.config_updated", config, old, {"admin_percentage": admin_percentage}
-        )
+        AuditService.record_change(actor, "finance.config_updated", config, old, changes)
         return config

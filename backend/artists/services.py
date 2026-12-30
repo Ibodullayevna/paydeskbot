@@ -11,7 +11,7 @@ from audit.services import AuditService
 from common.actor import Actor
 from common.errors import ConflictError
 from common.files import store_name, validate_upload
-from common.money import HUNDRED
+from common.money import HUNDRED, format_money
 from common.percentages import validate_split
 from producers.models import Producer
 from producers.services import USER_FIELDS
@@ -25,6 +25,8 @@ class ArtistService:
     def create(
         actor: Actor, *, full_name: str, phone: str = "", telegram_id: int | None = None, **profile: Any
     ) -> Artist:
+        if "producer" not in profile and Producer.objects.filter(user__is_active=True).count() == 1:
+            profile["producer"] = Producer.objects.get(user__is_active=True)
         user = UserService.create(
             actor, role=Role.ARTIST, full_name=full_name, phone=phone, telegram_id=telegram_id
         )
@@ -39,7 +41,7 @@ class ArtistService:
     @staticmethod
     @transaction.atomic
     def update(actor: Actor, artist: Artist, changes: dict[str, Any]) -> Artist:
-        """Changes the standing agreement. Existing services keep the percentages they were created with."""
+        """Changes the standing agreement. Existing weddings keep the percentages they were created with."""
         actor.require_admin()
         artist = (
             Artist.objects.select_for_update(of=("self",))
@@ -50,6 +52,8 @@ class ArtistService:
         if account:
             artist.user = UserService.update(actor, artist.user, account)
         before = ArtistService._audited(artist)
+        if "producer" in changes and changes["producer"] != artist.producer:
+            ArtistService._require_settled_producer(artist)
         for key, value in changes.items():
             setattr(artist, key, value)
         ArtistService._complete_split(artist)
@@ -70,6 +74,15 @@ class ArtistService:
         AuditService.record(actor, f"{profile._meta.model_name}.photo_changed", profile)
         if previous:
             transaction.on_commit(lambda: storage.delete(previous))
+
+    @staticmethod
+    def _require_settled_producer(artist: Artist) -> None:
+        """The producer balance belongs to whoever is the producer, so it must not pass to another person."""
+        for account in artist.accounts.filter(party="PRODUCER").exclude(balance=0):
+            raise ConflictError(
+                f"Produser balansida {format_money(account.balance, account.currency)} bor. "
+                "Produserni almashtirishdan oldin balansni nolga keltiring."
+            )
 
     @staticmethod
     def _complete_split(artist: Artist) -> None:

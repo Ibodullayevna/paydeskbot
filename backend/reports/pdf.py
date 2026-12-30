@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -12,12 +11,11 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, TableStyle
-from reportlab.platypus import Table as PdfTable
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from common.money import format_uzs
+from common.money import Currency, format_money
 
-from .tables import Table, build_tables, summary_rows
+from .services import ALWAYS_SHOWN, STATEMENT
 
 FONTS = Path(__file__).parent / "fonts"
 pdfmetrics.registerFont(TTFont("Body", FONTS / "DejaVuSans.ttf"))
@@ -52,41 +50,46 @@ def render(report: dict[str, Any]) -> bytes:
         rightMargin=15 * mm,
         topMargin=15 * mm,
         bottomMargin=15 * mm,
-        title="PayDeskBot hisoboti",
+        title="Hisob-kitob hisoboti",
     )
+    period = f"{report['date_from']:%d.%m.%Y} - {report['date_to']:%d.%m.%Y}"
     story = [
-        Paragraph("PayDeskBot hisoboti", TITLE),
-        Paragraph(f"{report['date_from']:%d.%m.%Y} - {report['date_to']:%d.%m.%Y}", CELL),
-        Spacer(1, 6 * mm),
-        _table(Table("", ["Ko'rsatkich", "Summa"], [list(row) for row in summary_rows(report)])),
+        Paragraph("Hisob-kitob hisoboti", TITLE),
+        Paragraph(f"{period}. To'ylar soni: {report['orders']}", CELL),
+        Spacer(1, 4 * mm),
     ]
-    for table in build_tables(report):
-        if table.rows:
-            story += [Paragraph(escape(table.title), HEADING), _table(table)]
+    artists = report["artists"]
+    if not artists:
+        story.append(Paragraph("Bu davrda operatsiya yo'q.", CELL))
+    if len(artists) > 1:
+        story += [Paragraph("Jami", HEADING), _statement(report["totals"])]
+    for artist in artists:
+        name = f"{escape(artist['name'])} ({artist['orders']} ta to'y)"
+        story += [Paragraph(name, HEADING), _statement(artist["currencies"])]
     document.build(story, onFirstPage=_footer, onLaterPages=_footer)
     return buffer.getvalue()
 
 
-def _table(table: Table) -> PdfTable:
-    numeric = [
-        any(isinstance(row[i], (Decimal, int)) for row in table.rows) for i in range(len(table.header))
-    ]
+def _statement(currencies: dict[str, dict[str, Any]]) -> Table:
+    """Figures one under another, one column per currency."""
     body = [
-        [Paragraph(escape(text), HEAD_NUMBER if numeric[i] else HEAD) for i, text in enumerate(table.header)]
+        [Paragraph("Ko'rsatkich", HEAD)]
+        + [Paragraph(Currency(code).label, HEAD_NUMBER) for code in currencies]
     ]
-    for row in table.rows:
+    for name, label in STATEMENT:
+        values = [figures.get(name) for figures in currencies.values()]
+        if None in values or (name not in ALWAYS_SHOWN and not any(values)):
+            continue
         body.append(
-            [
-                Paragraph(
-                    format_uzs(value) if isinstance(value, Decimal) else escape(str(value)),
-                    NUMBER if numeric[i] else CELL,
-                )
-                for i, value in enumerate(row)
+            [Paragraph(label, CELL)]
+            + [
+                Paragraph(format_money(value, code), NUMBER)
+                for code, value in zip(currencies, values, strict=True)
             ]
         )
-    weights = [1 if is_number else 1.4 for is_number in numeric]
-    widths = [WIDTH * weight / sum(weights) for weight in weights]
-    result = PdfTable(body, colWidths=widths, repeatRows=1)
+    result = Table(
+        body, colWidths=[WIDTH - 45 * mm * len(currencies)] + [45 * mm] * len(currencies), repeatRows=1
+    )
     result.setStyle(
         TableStyle(
             [

@@ -39,14 +39,14 @@ class AuthService:
         user = User.objects.filter(telegram_id=telegram_id, is_active=True).first()
         if user is None:
             raise AuthError(
-                "Siz ro'yxatdan o'tmagansiz. Administratordan taklif havolasini so'rang.", "not_registered"
+                "Siz ro'yxatdan o'tmagansiz. Superadmindan taklif havolasini so'rang.", "not_registered"
             )
         AuthService._check_second_factor(user, totp_code)
         return AuthService._open_session(user, "TELEGRAM", actor), user
 
     @staticmethod
     def login_password(username: str, password: str, totp_code: str, actor: Actor) -> tuple[str, User]:
-        """Browser sign-in, for administrators with two-factor authentication only."""
+        """Browser sign-in, for superadmins with two-factor authentication only."""
         user = User.objects.filter(username__iexact=username, role=Role.ADMIN, is_active=True).first()
         if user is None or not user.has_usable_password() or not user.totp_enabled:
             make_password(password)  # Same cost as a real check, so usernames cannot be probed by timing.
@@ -127,7 +127,7 @@ class AuthService:
         user.totp_secret = pyotp.random_base32()
         user.save(update_fields=["totp_secret"])
         label = user.username or user.full_name
-        return pyotp.TOTP(user.totp_secret).provisioning_uri(name=label, issuer_name="PayDeskBot")
+        return pyotp.TOTP(user.totp_secret).provisioning_uri(name=label, issuer_name="Hisob-kitob boti")
 
     @staticmethod
     @transaction.atomic
@@ -153,13 +153,13 @@ class AuthService:
 
 
 class UserService:
-    EDITABLE = ("full_name", "phone", "is_active", "can_submit_expenses", "can_export_reports", "telegram_id")
+    EDITABLE = ("full_name", "phone", "is_active", "can_export_reports", "telegram_id")
 
     @staticmethod
     def require_manageable(actor: Actor, target: User) -> None:
         actor.require_admin()
         if target.is_admin and target.pk != actor.user.pk and not actor.user.is_owner:
-            raise ForbiddenError("Administratorlarni faqat tizim egasi boshqaradi.")
+            raise ForbiddenError("Superadminlarni faqat tizim egasi boshqaradi.")
 
     @staticmethod
     @transaction.atomic
@@ -168,7 +168,7 @@ class UserService:
     ) -> User:
         actor.require_admin()
         if role == Role.ADMIN and not actor.user.is_owner:
-            raise ForbiddenError("Yangi administratorni faqat tizim egasi qo'sha oladi.")
+            raise ForbiddenError("Yangi superadminni faqat tizim egasi qo'sha oladi.")
         user = User(role=role, full_name=full_name, phone=phone, telegram_id=telegram_id)
         user.set_unusable_password()
         UserService._save(user)
@@ -241,7 +241,7 @@ class InviteService:
         )
         if invite is None:
             raise DomainError(
-                "Taklif havolasi eskirgan yoki ishlatilgan. Administratordan yangisini so'rang.",
+                "Taklif havolasi eskirgan yoki ishlatilgan. Superadmindan yangisini so'rang.",
                 "invite_invalid",
             )
         if User.objects.filter(telegram_id=telegram_id).exclude(pk=invite.user_id).exists():

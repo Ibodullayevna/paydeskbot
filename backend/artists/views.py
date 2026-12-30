@@ -1,29 +1,21 @@
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
-from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
 
+from accounts.models import Role, User
 from accounts.serializers import PhoneField, TelegramIdField
 from accounts.views import validated
-from common.api import IsAdmin, MoneyOut, PercentInput, actor_from
+from common.api import AdminWrites, IsAdmin, PercentInput, actor_from
 from common.files import private_file_response
 from common.scope import artists_for
-from finance.selectors import money_summary
+from groups.services import ArtistAdminService
 from producers.models import Producer
 
+from .models import Artist
 from .services import ArtistService
-
-
-class MoneySummarySerializer(serializers.Serializer):
-    income = MoneyOut()
-    expenses = MoneyOut()
-    net_profit = MoneyOut()
-    commission = MoneyOut(required=False)
-    due = MoneyOut()
-    paid = MoneyOut()
-    remaining = MoneyOut()
-    overpaid = MoneyOut()
 
 
 class ProfileSerializer(serializers.Serializer):
@@ -48,12 +40,30 @@ class ArtistSerializer(ProfileSerializer):
     producer_percentage = serializers.CharField(source="default_producer_percentage")
     note = serializers.CharField()
 
+    group = serializers.SerializerMethodField()
+    admins = serializers.SerializerMethodField()
+    balances = serializers.SerializerMethodField()
+
+    def get_group(self, artist) -> str | None:
+        return artist.group.title if hasattr(artist, "group") else None
+
+    def get_admins(self, artist) -> list[dict]:
+        return [{"id": link.user_id, "full_name": link.user.full_name} for link in artist.admin_links.all()]
+
+    def get_balances(self, artist) -> list[dict]:
+        return [
+            {"party": account.party, "currency": account.currency, "balance": account.balance}
+            for account in artist.accounts.all()
+        ]
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         user = self.context["request"].user
         if not user.is_admin:
             data.pop("note")
-            data.pop("producer_percentage" if user.is_artist else "artist_percentage")
+        if user.is_manager:  # Admins see the artist's weddings, not how the money is shared.
+            for name in ("artist_percentage", "producer_percentage", "balances"):
+                data.pop(name)
         return data
 
 
@@ -74,16 +84,13 @@ class PhotoInput(serializers.Serializer):
 
 
 class ProfileViewSet(GenericViewSet):
-    """List, detail with money totals, create, update and photo. Subclassed for producers."""
+    """List, detail, create, update and photo. Subclassed for producers."""
 
     scope = staticmethod(artists_for)
     serializer_class = ArtistSerializer
     input_class = ArtistInput
     service = ArtistService
-    money_field = "artist_id"
-
-    def get_permissions(self):
-        return [IsAuthenticated() if self.request.method in SAFE_METHODS else IsAdmin()]
+    permission_classes = [AdminWrites]
 
     def get_queryset(self):
         queryset = self.scope(self.request.user)
@@ -92,13 +99,14 @@ class ProfileViewSet(GenericViewSet):
             queryset = queryset.filter(user__full_name__icontains=search)
         if params.get("active") in {"true", "false"}:
             queryset = queryset.filter(user__is_active=params["active"] == "true")
-        if self.money_field == "artist_id" and params.get("producer", "").isdigit():
+        if self.service is ArtistService and params.get("producer", "").isdigit():
             queryset = queryset.filter(producer_id=params["producer"])
+        if self.service is ArtistService:
+            queryset = queryset.prefetch_related("accounts", "admin_links__user")
         return queryset
 
     def _data(self, profile) -> dict:
-        summary = money_summary(self.request.user, **{self.money_field: profile.pk})
-        return self.get_serializer(profile).data | {"money": MoneySummarySerializer(summary).data}
+        return self.get_serializer(profile).data
 
     def list(self, request):
         page = self.paginate_queryset(self.get_queryset())
@@ -125,3 +133,22 @@ class ProfileViewSet(GenericViewSet):
             return private_file_response(profile.photo)
         ArtistService.set_photo(actor_from(request), profile, validated(PhotoInput, request)["file"])
         return Response(self._data(profile))
+
+
+class ArtistAdminInput(serializers.Serializer):
+    user = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role=Role.MANAGER))
+
+
+class ArtistAdminView(APIView):
+    """Attach an admin to an artist, or detach them."""
+
+    permission_classes = [IsAdmin]
+
+    def post(self, request, pk: int):
+        user = validated(ArtistAdminInput, request)["user"]
+        ArtistAdminService.add(actor_from(request), get_object_or_404(Artist, pk=pk), user)
+        return Response({"id": user.pk, "full_name": user.full_name}, status=status.HTTP_201_CREATED)
+
+    def delete(self, request, pk: int, user_id: int):
+        ArtistAdminService.remove(actor_from(request), get_object_or_404(Artist, pk=pk), user_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)

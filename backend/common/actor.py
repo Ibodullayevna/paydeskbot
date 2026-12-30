@@ -19,7 +19,7 @@ class Actor:
 
     def require_admin(self) -> None:
         if self.user is None or not self.user.is_active or not self.user.is_admin:
-            raise ForbiddenError("Bu amal faqat administrator uchun.")
+            raise ForbiddenError("Bu amal faqat superadmin uchun.")
 
 
 SYSTEM = Actor(user=None)

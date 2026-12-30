@@ -105,7 +105,7 @@ class UserViewSet(mixins.ListModelMixin, GenericViewSet):
     serializer_class = UserSerializer
 
     def get_queryset(self):
-        queryset = User.objects.all()
+        queryset = User.objects.prefetch_related("artist_links__artist__user")
         if role := self.request.query_params.get("role"):
             queryset = queryset.filter(role=role)
         if search := self.request.query_params.get("search"):

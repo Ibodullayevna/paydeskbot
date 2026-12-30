@@ -1,3 +1,8 @@
+"""Archive. This table belongs to the first version of the platform and is kept with its data.
+
+Nothing writes to it any more: the books live in the `books` app.
+"""
+
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q

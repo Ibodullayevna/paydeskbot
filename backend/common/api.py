@@ -1,16 +1,19 @@
 """Shared DRF building blocks: errors, pagination, throttles, permissions, request actor."""
 
 import ipaddress
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
+from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, UserRateThrottle
+from rest_framework.utils.encoders import JSONEncoder
 from rest_framework.views import exception_handler as drf_exception_handler
 from rest_framework.views import set_rollback
 
@@ -20,6 +23,17 @@ from .errors import DomainError
 from .money import MAX_AMOUNT
 
 messages.install()
+
+
+class ExactJSONEncoder(JSONEncoder):
+    """Money leaves the API as a string: a JSON number would be read as a float."""
+
+    def default(self, obj):
+        return str(obj) if isinstance(obj, Decimal) else super().default(obj)
+
+
+class ExactJSONRenderer(JSONRenderer):
+    encoder_class = ExactJSONEncoder
 
 
 class DefaultPagination(PageNumberPagination):
@@ -59,15 +73,17 @@ def actor_from(request: Request) -> Actor:
 
 
 class IsAdmin(BasePermission):
-    message = "Bu amal faqat administrator uchun."
+    message = "Bu amal faqat superadmin uchun."
 
     def has_permission(self, request, view) -> bool:
         return bool(request.user.is_authenticated and request.user.is_admin)
 
 
-class IsAdminOrProducer(BasePermission):
+class AdminWrites(IsAdmin):
+    """Everyone reads what their scope allows; only a superadmin changes anything."""
+
     def has_permission(self, request, view) -> bool:
-        return bool(request.user.is_authenticated and (request.user.is_admin or request.user.is_producer))
+        return request.user.is_authenticated and (request.method in SAFE_METHODS or request.user.is_admin)
 
 
 def exception_handler(exc: Exception, context: dict) -> Response | None:
@@ -100,18 +116,11 @@ def _first_message(detail) -> str:
 
 
 class AmountField(serializers.DecimalField):
-    """A positive whole-so'm amount sent by a client."""
+    """An amount sent by a client. The service layer checks it against the currency."""
 
     def __init__(self, **kwargs):
-        super().__init__(max_digits=12, decimal_places=0, min_value=1, max_value=MAX_AMOUNT, **kwargs)
-
-
-class MoneyOut(serializers.DecimalField):
-    """Money sent to a client, as a string, so no JSON float is ever involved."""
-
-    def __init__(self, **kwargs):
-        kwargs.setdefault("read_only", True)
-        super().__init__(max_digits=20, decimal_places=2, **kwargs)
+        kwargs.setdefault("min_value", Decimal("0.01"))
+        super().__init__(max_digits=14, decimal_places=2, max_value=MAX_AMOUNT, **kwargs)
 
 
 class PercentInput(serializers.DecimalField):

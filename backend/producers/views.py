@@ -40,4 +40,3 @@ class ProducerViewSet(ProfileViewSet):
     serializer_class = ProducerSerializer
     input_class = ProducerInput
     service = ProducerService
-    money_field = "producer_id"

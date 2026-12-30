@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     "reports",
     "audit",
     "bot",
+    "groups",
+    "books",
 ]
 
 MIDDLEWARE = [
@@ -88,7 +90,7 @@ TRUSTED_PROXY_COUNT = env_int("TRUSTED_PROXY_COUNT", 0)
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["accounts.authentication.SessionTokenAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_RENDERER_CLASSES": ["common.api.ExactJSONRenderer"],
     "DEFAULT_PAGINATION_CLASS": "common.api.DefaultPagination",
     "EXCEPTION_HANDLER": "common.api.exception_handler",
     "DEFAULT_THROTTLE_CLASSES": ["common.api.AnonThrottle", "common.api.UserThrottle"],
@@ -137,7 +139,8 @@ CELERY_BEAT_SCHEDULE = {
         "task": "notifications.tasks.deliver_pending",
         "schedule": 60.0,
     },
-    "verify-ledger-daily": {"task": "transactions.tasks.verify_ledger", "schedule": 24 * 3600.0},
+    "send-pending-reports": {"task": "reports.tasks.send_pending", "schedule": 60.0},
+    "verify-ledger-daily": {"task": "books.tasks.verify_ledger", "schedule": 24 * 3600.0},
     "purge-expired-daily": {"task": "accounts.tasks.purge_expired", "schedule": 24 * 3600.0},
 }
 
