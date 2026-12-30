@@ -1,33 +1,35 @@
-from aiogram import Router
-from aiogram.filters import Command, CommandObject, CommandStart
-from aiogram.fsm.context import FSMContext
+"""The private chat. Reports and statistics live in the web platform, so there is no menu here."""
+
+from aiogram import F, Router
+from aiogram.filters import CommandObject, CommandStart
 from aiogram.types import Message
 from asgiref.sync import sync_to_async
 
-from accounts.models import User
 from accounts.services import InviteService
-from bot.keyboards import main_menu
-from bot.middleware import NOT_REGISTERED
+from bot.keyboards import open_platform
+from bot.users import NOT_REGISTERED, load_user
 
 router = Router(name="start")
+router.message.filter(F.chat.type == "private")
 INVITE_PREFIX = "inv_"
+HINT = "Hisob-kitoblarni xonandaning guruhiga yozing. Hisobotlar va balanslar platformada."
 
 
 @router.message(CommandStart())
-async def start(message: Message, command: CommandObject, state: FSMContext, user: User | None) -> None:
-    await state.clear()
+async def start(message: Message, command: CommandObject) -> None:
     argument = command.args or ""
     if argument.startswith(INVITE_PREFIX):
-        user = await sync_to_async(InviteService.redeem)(argument.removeprefix(INVITE_PREFIX), message.from_user.id)
-        await message.answer("Telegram akkauntingiz PayDeskBot tizimiga ulandi.")
+        await sync_to_async(InviteService.redeem)(argument.removeprefix(INVITE_PREFIX), message.from_user.id)
+        await message.answer("Telegram akkauntingiz tizimga ulandi.")
+    user = await sync_to_async(load_user)(message.from_user.id)
     if user is None:
         await message.answer(NOT_REGISTERED)
         return
-    await message.answer(f"Assalomu alaykum, {user.full_name}!\nRolingiz: {user.get_role_display()}.",
-                         reply_markup=main_menu(user))
+    text = f"Assalomu alaykum, {user.full_name}!\nRolingiz: {user.get_role_display()}.\n\n{HINT}"
+    await message.answer(text, reply_markup=open_platform())
 
 
-@router.message(Command("cancel"))
-async def cancel(message: Message, state: FSMContext, user: User) -> None:
-    await state.clear()
-    await message.answer("Amal bekor qilindi.", reply_markup=main_menu(user))
+@router.message()
+async def anything_else(message: Message) -> None:
+    user = await sync_to_async(load_user)(message.from_user.id)
+    await message.answer(HINT if user else NOT_REGISTERED, reply_markup=open_platform() if user else None)

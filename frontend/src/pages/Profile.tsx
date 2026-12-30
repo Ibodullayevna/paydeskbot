@@ -19,7 +19,7 @@ export function Profile() {
       <div className="space-y-4">
         <Card>
           <Facts items={[["Ism familiya", me.full_name], ["Rol", ROLES[me.role]], ["Telefon", me.phone], ["Telegram ID", me.telegram_id]]} />
-          {own && <Link to={own} className="mt-4 inline-block py-2 text-sm font-semibold text-accent">Moliyaviy sahifam</Link>}
+          {own && <Link to={own} className="mt-4 inline-block py-2 text-sm font-semibold text-accent">Mening sahifam</Link>}
         </Card>
         <Card title="Bildirishnomalar">
           <Check label="Telegram bot orqali xabar olish" hint="Ilovadagi xabarlar har doim saqlanadi" checked={me.telegram_notifications} disabled={save.isPending}

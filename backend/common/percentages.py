@@ -12,7 +12,7 @@ def validate_percentage(value: Decimal, label: str) -> None:
 
 
 def validate_split(artist: Decimal, producer: Decimal) -> None:
-    validate_percentage(artist, "San'atkor ulushi")
+    validate_percentage(artist, "Xonanda ulushi")
     validate_percentage(producer, "Produser ulushi")
     if artist + producer != HUNDRED:
-        raise DomainError("San'atkor va produser ulushlari yig'indisi 100% bo'lishi kerak.", "invalid_split")
+        raise DomainError("Xonanda va produser ulushlari yig'indisi 100% bo'lishi kerak.", "invalid_split")

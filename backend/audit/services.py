@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from django.db import models
@@ -25,7 +26,7 @@ class AuditService:
             ip=actor.ip,
             action=action,
             object_type=obj._meta.model_name,
-            object_id=obj.pk,
+            object_id=int(f"{obj.pk:%Y%m%d}") if isinstance(obj.pk, date) else obj.pk,
             object_label=str(obj)[:200],
             old_values=_plain(old),
             new_values=_plain(new),

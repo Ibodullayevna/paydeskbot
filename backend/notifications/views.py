@@ -10,7 +10,7 @@ from .models import Notification
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
-        fields = ["id", "kind", "text", "service", "created_at", "read_at"]
+        fields = ["id", "kind", "text", "created_at", "read_at"]
 
 
 class NotificationListView(ListAPIView):

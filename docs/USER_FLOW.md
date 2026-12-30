@@ -1,77 +1,34 @@
-# Foydalanish oqimi
+# Foydalanish
 
-## Asosiy jarayon
+## Kundalik ish
 
-```mermaid
-flowchart TD
-  a[Administrator xizmat yaratadi] --> b[San'atkor va produserga xabar boradi]
-  b --> c[Tushum qayd etiladi]
-  b --> d[Produser yoki administrator xarajat kiritadi]
-  d --> e{Administrator qarori}
-  e -->|tasdiqlandi| f[Xarajat ledgerga yoziladi]
-  e -->|rad etildi| g[Kirituvchiga sabab yuboriladi]
-  c --> h[Xizmat yakunlanadi]
-  f --> h
-  h --> i[Tizim sof foyda, komissiya va ulushlarni hisoblaydi]
-  i --> j{Administrator tekshiradi}
-  j -->|qaytarish| h
-  j -->|tasdiqlash| k[Hisob muhrlanadi, ulushlar qarzdorlikka yoziladi]
-  k --> l[To'liq yoki qisman to'lovlar]
-  k -->|xato topilsa| m[Tuzatish yoki storno]
-  m --> h
-```
+1. **Admin** to'ydan keyin xonandaning guruhiga hisobni yozadi. Bot tekshiradi, xatoni ko'rsatadi va saqlaydi. Xabar platformada bir necha soniyada o'zi paydo bo'ladi.
+2. Bot savol bersa, admin tugmani bosadi yoki xabarni tahrirlaydi. Hal bo'lmagan xabarlar **Guruhlar > Xabarlar** da turadi.
+3. **Superadmin** kun davomida qo'shimcha xarajatlarni (**Xarajatlar**) va berilgan pullarni (**Balanslar > Pul berish**) kiritadi.
+4. Admin pulni topshirganda superadmin **Kun yakuni** da "Sanab oldim" ni bosadi. Summa kam yoki ko'p bo'lsa, sababini yozadi: farq alohida saqlanadi, to'y daromadi o'zgarmaydi.
+5. Hamma pul qabul qilingach, **Kunni yakunlash va hisobot yuborish** bosiladi:
+   - har bir xonandaning hisoboti faqat o'z guruhiga va shaxsiy chatiga;
+   - produserga uning har bir xonandasi hisoboti va umumiy hisobot.
+6. Yetib bormagan hisobot sababi bilan ko'rinadi, "Qayta yuborish" bilan yuboriladi.
 
-## Tizimga qo'shilish
+## Xatoni tuzatish
 
-1. Administrator Web App'da san'atkor yoki produser kartasini yaratadi va taklif havolasini oladi.
-2. Odam havolani ochib botda Start bosadi, Telegram akkaunti profilga ulanadi. Havola bir marta ishlaydi.
-3. Bot rolga mos menyuni ko'rsatadi, Web App parolsiz ochiladi. Taklifsiz odam hech narsani ko'rmaydi.
-
-## Sahifalar
-
-| Sahifa | Administrator | Produser | San'atkor |
-|---|---|---|---|
-| Asosiy | Butun tizim ko'rsatkichlari | O'z xizmatlari va ulushi | O'z daromadi va balansi |
-| Xizmatlar | Yaratish va boshqarish | O'z xizmatlari, xarajat kiritish | O'z xizmatlari |
-| Xarajatlar | Kiritish, tasdiqlash, rad etish | O'zi kiritganlari va xizmatlariniki | Ko'rish |
-| To'lovlar | Hamma ulushlar, to'lov qilish | "Ulushim" | "Balansim" |
-| San'atkorlar | Bor | O'ziga biriktirilganlar | Yo'q |
-| Produserlar | Bor | Yo'q | Yo'q |
-| Tranzaksiyalar | Butun ledger | O'ziga tegishli | O'ziga tegishli |
-| Hisobotlar | Butun tizim, PDF va Excel | O'ziniki, ruxsat bo'lsa eksport | O'ziniki, ruxsat bo'lsa eksport |
-| Bildirishnomalar, Profil | Bor | Bor | Bor |
-| Sozlamalar | Komissiya, foydalanuvchilar, audit | Yo'q | Yo'q |
-
-## Bot menyulari
-
-| Rol | Tugmalar |
+| Holat | Yechim |
 |---|---|
-| Administrator | Dashboard, San'atkorlar, Produserlar, Yangi xizmat, Daromad kiritish, Xarajatlar, To'lovlar, Hisobotlar, Sozlamalar |
-| Produser | Mening san'atkorlarim, Xizmatlar, Xarajat kiritish, Daromadlar, Mening ulushim, To'lovlar |
-| San'atkor | Mening xizmatlarim, Daromadlarim, Xarajatlar, Mening balansim, To'lovlarim, Hisobotlar |
+| Admin guruhda xato yozdi | Xabarni tahrirlaydi, bot qayta hisoblaydi |
+| To'yni butunlay olib tashlash | To'ylar > to'y > Bekor qilish (sabab bilan) |
+| Shu to'yga boshqa foiz | To'ylar > to'y > Tuzatish > Xonanda ulushi |
+| Pul noto'g'ri qabul qilindi | Kun yakuni > yozuv > Bekor qilish, keyin qayta "Sanab oldim" |
+| Kun yakunlanganidan keyin xato topildi | Kunni qayta ochish, tuzatish, qayta yakunlash. Yangi versiya yuboriladi |
 
-"Yangi xizmat" va "Sozlamalar" Web App'ni ochadi. Tushum, xarajat va xarajat tasdig'i botning o'zida bajariladi.
+## Botning javoblari
 
-## Wireframe
-
-Telefonda pastda beshta tugma bor, qolgan sahifalar "Yana" ichida. Kompyuterda shu menyu chap tomonda to'liq turadi.
-
-```
- ASOSIY (administrator)        XIZMAT                         BALANSIM (san'atkor)
-+--------------------------+  +--------------------------+  +--------------------------+
-| PayDesk              (o) |  | To'y: Sardor             |  | Olishim kerak            |
-| Umumiy holat  [+ Xizmat] |  | [Hisob-kitob qilingan]   |  | 2 320 000 UZS            |
-| +----------------------+ |  | +----------------------+ |  | Jami 4 320 000           |
-| | Sof foyda            | |  | | Haqiqiy tushum   10M | |  | To'langan 2 000 000      |
-| | Tushum | Xarajat     | |  | | Xarajatlar       -2M | |  +--------------------------+
-| | Komissiya            | |  | | Sof foyda         8M | |  | Ulushlar                 |
-| +----------------------+ |  | | Komissiya 10%   800k | |  | To'y    [Qisman to'langan]|
-| [Bugun]      [Bu oy]     |  | | San'atkor / produser | |  | Birrov        [To'langan]|
-| [San'atkor]  [Produser]  |  | +----------------------+ |  +--------------------------+
-| Kutayotgan ishlar      > |  | Ulushlar to'lovi       > |  | To'lovlar tarixi         |
-| Oylik grafik             |  | Xarajatlar             > |  |                          |
-| So'nggi xizmatlar      > |  | Mijoz to'lovi, hujjatlar |  |                          |
-+--------------------------+  +--------------------------+  +--------------------------+
-| Asosiy Xizmat Xaraj To'lov Yana |                         | Asosiy Xizmat Balans Hisob Yana |
-+--------------------------+                                +--------------------------+
-```
+| Vaziyat | Javob |
+|---|---|
+| Hisob to'g'ri | "✅ Hisob-kitob to'g'ri!" va "📥 Hisob-kitob platformaga saqlandi." |
+| Hisob xato | "❌ Hisob-kitobda xatolik aniqlandi!", to'g'ri summa va farq |
+| Yakuniy summa yozilmagan | "✅ Hisob-kitob tekshirildi." va hisoblangan qoldiq |
+| Shubhali | Savol va "Ha, saqlansin" / "Yo'q" tugmalari |
+| Tushunarsiz | Nima yetishmayotgani va yozish namunasi |
+| Saqlab bo'lmadi | "⚠️ Hisob-kitob platformaga saqlanmadi." va "Qayta saqlash" tugmasi |
+| Hisob-kitobga aloqasi yo'q gap | Javob bermaydi |

@@ -3,6 +3,11 @@ from django.db import models
 
 
 class NotificationKind(models.TextChoices):
+    WITHDRAWAL = "WITHDRAWAL", "Pul olish"
+    GROUP_ADDED = "GROUP_ADDED", "Yangi guruh"
+    MESSAGE_FAILED = "MESSAGE_FAILED", "Hisob-kitob saqlanmadi"
+    REPORT_FAILED = "REPORT_FAILED", "Hisobot yuborilmadi"
+    # Kinds of the first version, kept for the notifications already stored.
     SERVICE_CREATED = "SERVICE_CREATED", "Yangi xizmat"
     SERVICE_CANCELLED = "SERVICE_CANCELLED", "Xizmat bekor qilindi"
     INCOME_RECORDED = "INCOME_RECORDED", "Tushum"

@@ -5,9 +5,10 @@ import {
 } from "react";
 import { Link } from "react-router";
 import type { ApiError, Fields } from "../lib/api";
-import { digits, isNegative, onlyDigits } from "../lib/format";
-import type { Tone } from "../lib/labels";
+import { amountInput, byCurrency, digits, isNegative, money } from "../lib/format";
+import { CURRENCIES, options, type Tone } from "../lib/labels";
 import { useBlobUrl } from "../lib/query";
+import type { ByCurrency, Currency } from "../lib/types";
 
 export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 
@@ -134,19 +135,22 @@ export function Badge({ tone, label }: { tone: Tone; label: string }) {
   return <span className={cx("inline-block rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap", TONES[tone])}>{label}</span>;
 }
 
-export function Money({ value, className }: { value: string; className?: string }) {
-  return (
-    <span className={cx("tabular-nums", isNegative(value) && "text-bad", className)}>
-      <span className="whitespace-nowrap">{digits(value)}</span> <span className="text-[0.8em] font-medium text-muted">UZS</span>
-    </span>
-  );
+export function Money({ value, currency, className }: { value: string; currency: Currency; className?: string }) {
+  return <span className={cx("money whitespace-nowrap", isNegative(value) && "text-bad", className)}>{money(value, currency)}</span>;
 }
 
-export function Stat({ label, value, to }: { label: string; value: string; to?: string }) {
+/** The same figure in every currency it exists in, one under another. Currencies are never added up. */
+export function Amounts({ values, className }: { values: ByCurrency<string>; className?: string }) {
+  const rows = (Object.entries(values) as [Currency, string][]).sort(([a], [b]) => byCurrency(a, b));
+  const shown = rows.filter(([, value]) => /[1-9]/.test(value));
+  return <>{(shown.length ? shown : ([["UZS", "0"]] as [Currency, string][])).map(([currency, value]) => <Money key={currency} value={value} currency={currency} className={cx("block", className)} />)}</>;
+}
+
+export function Stat({ label, values, text, to }: { label: string; values?: ByCurrency<string>; text?: ReactNode; to?: string }) {
   const body = (
     <>
-      <span className="block text-sm text-muted">{label}</span>
-      <Money value={value} className="mt-0.5 block font-bold sm:text-lg" />
+      <span className="mb-0.5 block text-sm text-muted">{label}</span>
+      {values ? <Amounts values={values} className="font-bold sm:text-lg" /> : <span className="block font-bold sm:text-lg">{text}</span>}
     </>
   );
   const style = "block rounded-xl border border-line bg-surface px-3 py-3 sm:px-4";
@@ -283,19 +287,40 @@ export function SelectField({ label, name, hint, items, placeholder, ...rest }: 
   );
 }
 
-/** Amount in whole so'm. Shows grouped digits while typing and submits plain ones. */
-export function MoneyField({ label, name, hint, initial = "", ...rest }: FieldProps & { initial?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
-  const [value, setValue] = useState(onlyDigits(initial.split(".")[0] ?? ""));
+type MoneyProps = FieldProps & { currency: Currency; initial?: string; onAmount?: (value: string) => void }
+  & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">;
+
+/** Shows grouped digits while typing and submits a plain decimal number. */
+export function MoneyField({ label, name, hint, currency, initial = "", onAmount, ...rest }: MoneyProps) {
+  const [typed, setTyped] = useState(initial.replace(/\.00$/, ""));
+  const value = amountInput(typed, currency);
   return (
     <Field {...{ label, name, hint }}>
       {(props) => (
         <>
-          <input {...rest} {...props} inputMode="numeric" autoComplete="off" placeholder="0" value={value && digits(value)}
-            onChange={(event) => setValue(onlyDigits(event.target.value))} className={cx(props.className, "money text-lg font-semibold")} />
-          <input type="hidden" name={name} value={value} />
+          <input {...rest} {...props} inputMode="decimal" autoComplete="off" placeholder="0" value={value && grouped(value)}
+            onChange={(event) => { setTyped(event.target.value); onAmount?.(amountInput(event.target.value, currency)); }}
+            className={cx(props.className, "money text-lg font-semibold")} />
+          <input type="hidden" name={name} value={value.replace(/\.$/, "")} />
         </>
       )}
     </Field>
+  );
+}
+
+const grouped = (value: string) => {
+  const [whole = "", fraction] = value.split(".");
+  return digits(whole) + (fraction === undefined ? "" : `,${fraction}`);
+};
+
+/** An amount with its currency next to it. */
+export function AmountFields({ label = "Summa", initial, currency: first = "UZS", hint, autoFocus }: { label?: string; initial?: string; currency?: Currency; hint?: string; autoFocus?: boolean }) {
+  const [currency, setCurrency] = useState<Currency>(first);
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-start gap-3">
+      <MoneyField label={label} name="amount" currency={currency} initial={initial} hint={hint} autoFocus={autoFocus} required />
+      <SelectField label="Valyuta" name="currency" value={currency} onChange={(event) => setCurrency(event.target.value as Currency)} items={options(CURRENCIES)} />
+    </div>
   );
 }
 

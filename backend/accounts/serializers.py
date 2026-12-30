@@ -50,9 +50,16 @@ class MeUpdateInput(serializers.Serializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    artists = serializers.SerializerMethodField()
+
+    def get_artists(self, user: User) -> list[str]:
+        """Artists an admin is attached to."""
+        return [str(link.artist) for link in user.artist_links.all()]
+
     class Meta:
         model = User
         fields = [
+            "artists",
             "id",
             "full_name",
             "phone",
@@ -60,7 +67,6 @@ class UserSerializer(serializers.ModelSerializer):
             "telegram_id",
             "is_active",
             "is_owner",
-            "can_submit_expenses",
             "can_export_reports",
             "bot_blocked",
             "created_at",
@@ -81,7 +87,6 @@ class MeSerializer(serializers.ModelSerializer):
             "telegram_id",
             "username",
             "is_owner",
-            "can_submit_expenses",
             "can_export_reports",
             "telegram_notifications",
             "totp_enabled",
@@ -97,12 +102,12 @@ class MeSerializer(serializers.ModelSerializer):
 
 
 class UserCreateInput(serializers.Serializer):
-    """Artists and producers are created with their profiles, so only admins are created here."""
+    """Artists and producers are created with their profiles, so only admins and superadmins are created here."""
 
     full_name = serializers.CharField(max_length=150)
     phone = PhoneField()
     telegram_id = TelegramIdField()
-    role = serializers.HiddenField(default=Role.ADMIN)
+    role = serializers.ChoiceField(choices=[Role.MANAGER, Role.ADMIN], default=Role.MANAGER)
 
 
 class UserUpdateInput(serializers.Serializer):
@@ -110,5 +115,4 @@ class UserUpdateInput(serializers.Serializer):
     phone = PhoneField()
     telegram_id = TelegramIdField()
     is_active = serializers.BooleanField(required=False)
-    can_submit_expenses = serializers.BooleanField(required=False)
     can_export_reports = serializers.BooleanField(required=False)

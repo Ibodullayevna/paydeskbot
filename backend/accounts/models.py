@@ -7,9 +7,10 @@ from common.models import TimeStampedModel
 
 
 class Role(models.TextChoices):
-    ADMIN = "ADMIN", "Administrator"
+    ADMIN = "ADMIN", "Superadmin"
+    MANAGER = "MANAGER", "Admin"
     PRODUCER = "PRODUCER", "Produser"
-    ARTIST = "ARTIST", "San'atkor"
+    ARTIST = "ARTIST", "Xonanda"
 
 
 class UserManager(BaseUserManager["User"]):
@@ -55,6 +56,11 @@ class User(AbstractBaseUser):
     @property
     def is_admin(self) -> bool:
         return self.role == Role.ADMIN
+
+    @property
+    def is_manager(self) -> bool:
+        """An admin of particular artists: writes calculations in their groups."""
+        return self.role == Role.MANAGER
 
     @property
     def is_producer(self) -> bool:

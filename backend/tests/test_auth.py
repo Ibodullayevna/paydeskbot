@@ -150,12 +150,13 @@ def test_expired_invite(actor, artist):
 
 
 def test_only_owner_manages_admins(admin_api, as_user, actor, admin):
-    created = admin_api.send("users", {"full_name": "Ikkinchi admin", "telegram_id": 1002})
+    created = admin_api.send("users", {"full_name": "Ikkinchi admin", "telegram_id": 1002, "role": "ADMIN"})
     assert created.status_code == 201
     second = User.objects.get(telegram_id=1002)
     assert second.role == Role.ADMIN and not second.is_owner
     api = as_user(second)
-    assert api.send("users", {"full_name": "Uchinchi"}).status_code == 403
+    assert api.send("users", {"full_name": "Uchinchi", "role": "ADMIN"}).status_code == 403
+    assert api.send("users", {"full_name": "Guruh admini"}).json()["role"] == "MANAGER"
     assert api.patch(f"/api/v1/users/{admin.pk}", {"is_active": False}, format="json").status_code == 403
     with pytest.raises(ForbiddenError):
         InviteService.create(Actor(second), admin)

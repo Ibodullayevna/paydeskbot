@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
-import { compact, day, digits, isNegative, isPositive, onlyDigits, percent, periodLabel, uzs } from "./format";
+import { add, amountInput, compact, day, digits, isNegative, isPositive, money, percent, periodLabel } from "./format";
 
 const plain = (text: string) => text.replaceAll("\u00a0", " ");
 
 test("money is grouped without floating point", () => {
-  expect(plain(uzs("4320000.00"))).toBe("4 320 000 UZS");
+  expect(plain(money("4320000.00", "UZS"))).toBe("4 320 000 so'm");
   expect(plain(digits("999999999999999999.00"))).toBe("999 999 999 999 999 999");
   expect(plain(digits("-500000.00"))).toBe("\u2212500 000");
   expect(digits("-0.00")).toBe("0");
@@ -26,7 +26,15 @@ test("labels", () => {
   expect(periodLabel("2026-03-01", "month")).toBe("mar 26");
 });
 
-test("amount input keeps digits only", () => {
-  expect(onlyDigits("0010 000 so'm")).toBe("10000");
-  expect(onlyDigits("abc")).toBe("");
+test("amount input", () => {
+  expect(amountInput("0010 000 so'm", "UZS")).toBe("10000");
+  expect(amountInput("abc", "UZS")).toBe("");
+  expect(amountInput("1 250,505", "USD")).toBe("1250.50");
+  expect(amountInput("7.", "USD")).toBe("7.");
+});
+
+test("exact sums and dollars", () => {
+  expect(add("0.10", "0.20")).toBe("0.30");
+  expect(add("3500000.00", "-3700000.00")).toBe("-200000.00");
+  expect(plain(money("-1250.50", "USD"))).toBe("\u2212$1 250,50");
 });

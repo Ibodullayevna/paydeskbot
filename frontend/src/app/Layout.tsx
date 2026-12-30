@@ -1,4 +1,4 @@
-import { BarChart3, Bell, CalendarDays, CreditCard, LayoutGrid, type LucideIcon, Menu, Mic2, Receipt, Settings, UserRound, Users, Wallet } from "lucide-react";
+import { BarChart3, Bell, CalendarCheck, LayoutGrid, type LucideIcon, Menu, MessagesSquare, Mic2, Music, Receipt, Settings, UserRound, Users, Wallet } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe } from "../lib/auth";
@@ -16,13 +16,14 @@ interface Item {
 
 const I = {
   home: { to: "/", label: "Asosiy", icon: LayoutGrid },
-  services: { to: "/services", label: "Xizmatlar", icon: CalendarDays },
-  expenses: { to: "/expenses", label: "Xarajatlar", icon: Receipt },
-  finance: { to: "/finance", label: "To'lovlar", icon: Wallet },
-  artists: { to: "/artists", label: "San'atkorlar", icon: Mic2 },
-  producers: { to: "/producers", label: "Produserlar", icon: Users },
-  transactions: { to: "/transactions", label: "Tranzaksiyalar", icon: CreditCard },
+  orders: { to: "/orders", label: "To'ylar", icon: Music },
+  day: { to: "/day", label: "Kun yakuni", icon: CalendarCheck },
+  balances: { to: "/balances", label: "Balanslar", icon: Wallet },
   reports: { to: "/reports", label: "Hisobotlar", icon: BarChart3 },
+  costs: { to: "/costs", label: "Xarajatlar", icon: Receipt },
+  artists: { to: "/artists", label: "Xonandalar", icon: Mic2 },
+  producers: { to: "/producers", label: "Produserlar", icon: Users },
+  groups: { to: "/groups", label: "Guruhlar", icon: MessagesSquare },
   notifications: { to: "/notifications", label: "Bildirishnomalar", icon: Bell },
   settings: { to: "/settings", label: "Sozlamalar", icon: Settings },
   profile: { to: "/profile", label: "Profil", icon: UserRound },
@@ -30,9 +31,10 @@ const I = {
 
 /** The first four are the bottom bar on phones; the rest open under "Yana". */
 const NAV: Record<Role, Item[]> = {
-  ADMIN: [I.home, I.services, I.expenses, I.finance, I.artists, I.producers, I.transactions, I.reports, I.notifications, I.settings, I.profile],
-  PRODUCER: [I.home, I.services, I.artists, { ...I.finance, label: "Ulushim" }, I.expenses, I.transactions, I.reports, I.notifications, I.profile],
-  ARTIST: [I.home, I.services, { ...I.finance, label: "Balansim" }, I.reports, I.expenses, I.transactions, I.notifications, I.profile],
+  ADMIN: [I.home, I.orders, I.day, I.balances, I.reports, I.costs, I.artists, I.producers, I.groups, I.notifications, I.settings, I.profile],
+  MANAGER: [I.home, I.orders, I.day, { ...I.groups, label: "Xabarlar" }, I.reports, I.artists, I.notifications, I.profile],
+  PRODUCER: [I.home, I.reports, I.balances, I.artists, I.orders, I.costs, I.day, I.notifications, I.profile],
+  ARTIST: [I.home, I.reports, { ...I.balances, label: "Balansim" }, I.orders, I.costs, I.day, I.notifications, I.profile],
 };
 
 export function Layout() {
@@ -123,7 +125,7 @@ const tab = (active: boolean) => cx("flex min-h-15 flex-col items-center justify
 
 const Brand = () => (
   <Link to="/" className="flex min-h-11 items-center gap-2.5 px-1 font-bold lg:px-3">
-    <img src="/icon.svg" alt="" className="size-7" /> PayDesk
+    <img src="/icon.svg" alt="" className="size-7" /> Hisob-kitob boti
   </Link>
 );
 
