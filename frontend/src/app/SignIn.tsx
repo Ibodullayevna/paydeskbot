@@ -4,7 +4,7 @@ import { useAuth } from "../lib/auth";
 import { telegram } from "../lib/telegram";
 import { Button, Form, TextField } from "../ui/kit";
 
-/** Inside Telegram: a two-factor code or an explanation. In a browser: administrator sign-in. */
+/** Inside Telegram: a two-factor code or an explanation. In a browser: superadmin sign-in. */
 export function SignIn() {
   const { state, signIn } = useAuth();
   const initial = state.phase === "signed-out" ? (state.error ?? null) : null;
@@ -27,7 +27,7 @@ export function SignIn() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
       <img src="/icon.svg" alt="" className="mb-5 size-12" />
-      <h1 className="text-2xl font-bold">PayDesk</h1>
+      <h1 className="text-2xl font-bold">Hisob-kitob boti</h1>
       {telegram ? (
         needsCode ? (
           <>
@@ -43,7 +43,7 @@ export function SignIn() {
         )
       ) : (
         <>
-          <p className="mt-1 mb-6 text-muted">Administrator kirishi. San'atkor va produserlar Telegram bot orqali kiradi.</p>
+          <p className="mt-1 mb-6 text-muted">Superadmin kirishi. Admin, xonanda va produserlar Telegram bot orqali kiradi.</p>
           <Form error={error} busy={busy} submit="Kirish" onSubmit={(values) => void submit("auth/login", values)}>
             <TextField label="Login" name="username" autoComplete="username" autoCapitalize="none" required />
             <TextField label="Parol" name="password" type="password" autoComplete="current-password" required />

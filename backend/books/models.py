@@ -309,3 +309,8 @@ class ReportDelivery(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name}: {self.status}"
+
+    @property
+    def is_outdated(self) -> bool:
+        """The day was closed again, so a newer version of this report exists."""
+        return self.day is not None and self.version < self.day.version

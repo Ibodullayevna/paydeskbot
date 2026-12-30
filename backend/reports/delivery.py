@@ -159,6 +159,8 @@ def retry(actor: Actor, delivery_id: int) -> ReportDelivery:
         raise NotFoundError("Yuborish yozuvi topilmadi.")
     if delivery.status != SendStatus.FAILED:
         raise ConflictError("Bu hisobot allaqachon yuborilgan yoki navbatda.")
+    if delivery.is_outdated:
+        raise ConflictError("Bu hisobotning yangi versiyasi bor, eskisi yuborilmaydi.")
     delivery.name, delivery.chat_id = _address(delivery.target, delivery.artist, delivery.producer)
     if not delivery.chat_id:
         raise DomainError("Avval guruhni yoki Telegram akkauntini ulang.", "no_chat")

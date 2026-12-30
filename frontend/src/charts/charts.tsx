@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
-import { compact, uzs } from "../lib/format";
+import { compact, money } from "../lib/format";
+import type { Currency } from "../lib/types";
 
 /**
  * Charts only draw values the server already calculated. Amounts become numbers here for pixel positions;
@@ -50,10 +51,11 @@ interface TimeChartProps {
   title: string;
   labels: string[];
   series: Serie[];
+  currency: Currency;
 }
 
 /** Values over time: grouped columns or lines, with a tooltip for the pointed period and a table view. */
-export function TimeChart({ kind, title, labels, series }: TimeChartProps) {
+export function TimeChart({ kind, title, labels, series, currency }: TimeChartProps) {
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
   const tipId = useId();
@@ -64,7 +66,7 @@ export function TimeChart({ kind, title, labels, series }: TimeChartProps) {
   const y = (value: number) => TOP + ((max - value) / (max - min)) * (HEIGHT - TOP - BOTTOM);
   const x = (index: number) => LEFT + slot * (index + 0.5);
   const bar = Math.max(Math.min((slot * 0.7 - 2 * (series.length - 1)) / series.length, 24), 1.5);
-  const every = Math.max(Math.ceil(46 / Math.max(slot, 1)), 1);
+  const every = Math.max(Math.ceil(56 / Math.max(slot, 1)), 1);
 
   const point = (clientX: number, box: DOMRect) => {
     const index = Math.floor((clientX - box.left - LEFT) / slot);
@@ -72,7 +74,7 @@ export function TimeChart({ kind, title, labels, series }: TimeChartProps) {
   };
 
   return (
-    <Figure title={title} series={series} table={{ head: ["Davr", ...series.map((item) => item.label)], rows: labels.map((label, index) => [label, ...series.map((item) => uzs(item.values[index] ?? "0"))]) }}>
+    <Figure title={title} series={series} table={{ head: ["Davr", ...series.map((item) => item.label)], rows: labels.map((label, index) => [label, ...series.map((item) => money(item.values[index] ?? "0", currency))]) }}>
       <div ref={ref} className="relative">
         {width > 0 && (
           <svg width={width} height={HEIGHT} role="img" aria-label={title} tabIndex={0} aria-describedby={tipId} className="block touch-pan-y"
@@ -118,7 +120,7 @@ export function TimeChart({ kind, title, labels, series }: TimeChartProps) {
               <p className="text-muted">{labels[active]}</p>
               {series.map((item) => (
                 <p key={item.label} className="flex items-center gap-2 whitespace-nowrap">
-                  <Swatch color={item.color} /> {item.label} <b className="money ml-auto pl-3">{uzs(item.values[active] ?? "0")}</b>
+                  <Swatch color={item.color} /> {item.label} <b className="money ml-auto pl-3">{money(item.values[active] ?? "0", currency)}</b>
                 </p>
               ))}
             </div>
@@ -137,7 +139,7 @@ function column(left: number, base: number, width: number, end: number): string 
 }
 
 /** Ranked amounts as horizontal bars, each labelled with its exact value. */
-export function RankChart({ title, rows, color = "var(--series-1)" }: { title: string; rows: { label: string; value: string }[]; color?: string }) {
+export function RankChart({ title, rows, currency, color = "var(--series-1)" }: { title: string; currency: Currency; rows: { label: string; value: string }[]; color?: string }) {
   const top = Math.max(...rows.map((row) => Number(row.value)), 1);
   return (
     <ul aria-label={title} className="space-y-3">
@@ -145,7 +147,7 @@ export function RankChart({ title, rows, color = "var(--series-1)" }: { title: s
         <li key={row.label}>
           <div className="flex justify-between gap-3 text-sm">
             <span className="min-w-0 wrap-anywhere">{row.label}</span>
-            <b className="money">{uzs(row.value)}</b>
+            <b className="money">{money(row.value, currency)}</b>
           </div>
           <div className="mt-1 h-2.5 rounded-r bg-line/50" aria-hidden>
             <div className="h-full rounded-r" style={{ width: `${Math.max((Number(row.value) / top) * 100, 0)}%`, background: color }} />

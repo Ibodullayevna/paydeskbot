@@ -25,6 +25,7 @@ from notifications.services import NotificationService
 
 from .models import GroupMessage, MessageStatus, TelegramGroup
 from .parser import Parsed, Reading, parse
+from .services import GroupService
 
 SAVED = "📥 Hisob-kitob platformaga saqlandi."
 NOT_SAVED = "⚠️ Hisob-kitob platformaga saqlanmadi."
@@ -53,7 +54,9 @@ def process(
     if parsed.reading == Reading.IGNORED and not known:
         return None
 
-    group, _ = TelegramGroup.objects.get_or_create(chat_id=chat_id, defaults={"title": chat_title[:255]})
+    group = TelegramGroup.objects.select_related("artist__user").filter(chat_id=chat_id).first()
+    if group is None:  # The bot missed the moment when it was added.
+        group = GroupService.membership_changed(chat_id, chat_title, is_member=True, is_admin=False)
     sender = User.objects.filter(telegram_id=sender_id, is_active=True).first() if sender_id else None
     if group.artist is None:
         return Reply(

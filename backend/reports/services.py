@@ -35,6 +35,7 @@ FIELDS = (
     "musicians",
     "car",
     "other",
+    "spent",
     "net",
     "admin_fee",
     "pool",
@@ -121,9 +122,15 @@ def build_rows(artists: list[int], start: date, end: date) -> Rows:
         target[f"{party}_balance"] += row["before"] + row["within"]
     for currencies in rows.values():
         for figures in currencies.values():
-            figures["net"] = figures["income"] - figures["musicians"] - figures["car"] - figures["other"]
+            figures["spent"] = figures["musicians"] + figures["car"] + figures["other"]
+            figures["net"] = figures["income"] - figures["spent"]
             figures["pool"] = figures["net"] - figures["admin_fee"]
-    return {artist: dict(currencies) for artist, currencies in rows.items()}
+    return {artist: _ordered(currencies) for artist, currencies in rows.items()}
+
+
+def _ordered(currencies: dict[str, Any]) -> dict[str, Any]:
+    """So'm first, everywhere."""
+    return dict(sorted(currencies.items(), key=lambda item: item[0] != Currency.UZS))
 
 
 def build_row(artist: Artist, start: date, end: date) -> dict[str, dict[str, Any]]:
@@ -138,7 +145,7 @@ def total(rows: list[dict[str, dict[str, Any]]]) -> dict[str, dict[str, Any]]:
             target = result.setdefault(currency, {"orders": 0, **dict.fromkeys(FIELDS, ZERO)})
             for name, value in figures.items():
                 target[name] += value
-    return dict(sorted(result.items(), key=lambda item: item[0] != Currency.UZS))
+    return _ordered(result)
 
 
 def visible_figures(user: User, currencies: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:

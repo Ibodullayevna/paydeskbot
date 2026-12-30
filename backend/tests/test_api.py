@@ -313,3 +313,12 @@ def test_messages_are_resolved_in_the_platform(
     assert balance(artist, "ADMIN") == 480_000
     other = admin_api.read("messages", status="OPEN").json()["results"][0]
     assert manager_api.send(f"messages/{other['id']}/confirm").status_code in (403, 404)
+
+
+def test_outdated_report_is_not_sent_again(closed, admin_api, group):
+    old = ReportDelivery.objects.filter(chat_id=group.chat_id).first()
+    ReportDelivery.objects.filter(pk=old.pk).update(status="FAILED")
+    assert admin_api.send(f"days/{DAY}/reopen", {"reason": "Tuzatish"}).status_code == 200
+    assert admin_api.send(f"days/{DAY}/close").json()["version"] == 2
+    assert admin_api.send(f"deliveries/{old.pk}/retry").status_code == 409
+    assert old.pk not in [row["id"] for row in admin_api.read("deliveries").json()]

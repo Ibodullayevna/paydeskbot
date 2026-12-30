@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from django.db.models import Q, QuerySet
+from django.db.models import F, QuerySet
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, serializers, status
 from rest_framework.permissions import IsAuthenticated
@@ -31,6 +31,7 @@ from .models import (
     Order,
     Party,
     ReportDelivery,
+    SendStatus,
     Withdrawal,
 )
 from .services import BalanceService, CashService, CostService, DayService, OrderService, cash_due
@@ -244,7 +245,11 @@ class EntrySerializer(serializers.ModelSerializer):
 
 
 class DeliverySerializer(serializers.ModelSerializer):
+    can_retry = serializers.SerializerMethodField()
     artist_name = serializers.CharField(source="artist.user.full_name", default=None)
+
+    def get_can_retry(self, item: ReportDelivery) -> bool:
+        return item.status == SendStatus.FAILED and not item.is_outdated
 
     class Meta:
         model = ReportDelivery
@@ -257,6 +262,7 @@ class DeliverySerializer(serializers.ModelSerializer):
             "status",
             "attempts",
             "error",
+            "can_retry",
             "sent_at",
             "created_at",
         ]
@@ -449,7 +455,7 @@ def day_data(user: User, day: date) -> dict:
         "receipts": ReceiptSerializer(receipts, many=True).data,
     }
     if user.is_admin:
-        deliveries = ReportDelivery.objects.filter(day_id=day).select_related("artist__user")
+        deliveries = ReportDelivery.objects.filter(day_id=day).select_related("artist__user", "day")
         data["deliveries"] = DeliverySerializer(deliveries, many=True).data
     return data
 
@@ -477,7 +483,11 @@ class DeliveryListView(APIView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
-        recent = ReportDelivery.objects.select_related("artist__user").filter(~Q(status="SENT"))[:100]
+        recent = (
+            ReportDelivery.objects.select_related("artist__user", "day")
+            .exclude(status=SendStatus.SENT)
+            .exclude(day__isnull=False, version__lt=F("day__version"))[:100]
+        )
         return Response(DeliverySerializer(recent, many=True).data)
 
 

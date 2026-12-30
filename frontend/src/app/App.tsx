@@ -11,7 +11,9 @@ import { SignIn } from "./SignIn";
 const client = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 15_000,
+      staleTime: 10_000,
+      // Calculations written in Telegram groups appear on their own. Hidden tabs do not poll.
+      refetchInterval: 10_000,
       retry: (count, error) => count < 2 && ((error as ApiError).status === 0 || (error as ApiError).status >= 500),
     },
   },
@@ -20,12 +22,11 @@ const client = new QueryClient({
 const page = <N extends string>(load: () => Promise<Record<N, ComponentType>>, name: N) => lazy(async () => ({ default: (await load())[name] }));
 
 const Dashboard = page(() => import("../pages/Dashboard"), "Dashboard");
-const Services = page(() => import("../pages/Services"), "Services");
-const ServiceForm = page(() => import("../pages/ServiceForm"), "ServiceForm");
-const ServicePage = page(() => import("../pages/ServicePage"), "ServicePage");
-const Expenses = page(() => import("../pages/Expenses"), "Expenses");
-const Finance = page(() => import("../pages/Finance"), "Finance");
-const Transactions = page(() => import("../pages/Transactions"), "Transactions");
+const Orders = page(() => import("../pages/Orders"), "Orders");
+const Costs = page(() => import("../pages/Costs"), "Costs");
+const Day = page(() => import("../pages/Day"), "Day");
+const Balances = page(() => import("../pages/Balances"), "Balances");
+const Groups = page(() => import("../pages/Groups"), "Groups");
 const Reports = page(() => import("../pages/Reports"), "Reports");
 const Artists = page(() => import("../pages/People"), "Artists");
 const ArtistPage = page(() => import("../pages/People"), "ArtistPage");
@@ -37,15 +38,13 @@ const Profile = page(() => import("../pages/Profile"), "Profile");
 
 const ROUTES: { path: string; Page: ComponentType; roles?: Role[] }[] = [
   { path: "/", Page: Dashboard },
-  { path: "/services", Page: Services },
-  { path: "/services/new", Page: ServiceForm, roles: ["ADMIN"] },
-  { path: "/services/:id/edit", Page: ServiceForm, roles: ["ADMIN"] },
-  { path: "/services/:id", Page: ServicePage },
-  { path: "/expenses", Page: Expenses },
-  { path: "/finance", Page: Finance },
-  { path: "/transactions", Page: Transactions },
+  { path: "/orders", Page: Orders },
+  { path: "/costs", Page: Costs, roles: ["ADMIN", "PRODUCER", "ARTIST"] },
+  { path: "/day", Page: Day },
+  { path: "/balances", Page: Balances, roles: ["ADMIN", "PRODUCER", "ARTIST"] },
+  { path: "/groups", Page: Groups, roles: ["ADMIN", "MANAGER"] },
   { path: "/reports", Page: Reports },
-  { path: "/artists", Page: Artists, roles: ["ADMIN", "PRODUCER"] },
+  { path: "/artists", Page: Artists, roles: ["ADMIN", "MANAGER", "PRODUCER"] },
   { path: "/artists/:id", Page: ArtistPage },
   { path: "/producers", Page: Producers, roles: ["ADMIN"] },
   { path: "/producers/:id", Page: ProducerPage },

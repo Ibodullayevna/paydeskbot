@@ -1,49 +1,64 @@
-import type { ExpenseCategory, ExpenseStatus, Method, PaidStatus, Role, ServiceStatus, ServiceType, TransactionType } from "./types";
+import type { Category, Currency, EntryKind, LineKind, MessageStatus, Party, Role, SendStatus, Target } from "./types";
 
 export type Tone = "neutral" | "accent" | "good" | "warn" | "bad";
 
-export const ROLES: Record<Role, string> = { ADMIN: "Administrator", PRODUCER: "Produser", ARTIST: "San'atkor" };
+export const ROLES: Record<Role, string> = { ADMIN: "Superadmin", MANAGER: "Admin", PRODUCER: "Produser", ARTIST: "Xonanda" };
+export const PARTIES: Record<Party, string> = { ARTIST: "Xonanda", PRODUCER: "Produser", ADMIN: "Admin haqi" };
+export const CURRENCIES: Record<Currency, string> = { UZS: "So'm", USD: "Dollar" };
 
-export const SERVICE_TYPES: Record<ServiceType, string> = {
-  WEDDING: "To'y", BIRROV: "Birrov", CONCERT: "Konsert", PRIVATE: "Xususiy tadbir", OTHER: "Boshqa",
+export const LINE_KINDS: Record<LineKind, string> = {
+  INCOME: "To'y puli", MUSICIANS: "Muzikantlar", CAR: "Mashina", OTHER: "Boshqa xarajat",
 };
 
-export const SERVICE_STATUS: Record<ServiceStatus, { label: string; tone: Tone }> = {
-  DRAFT: { label: "Qoralama", tone: "neutral" },
-  CONFIRMED: { label: "Tasdiqlangan", tone: "accent" },
-  IN_PROGRESS: { label: "Jarayonda", tone: "accent" },
-  COMPLETED: { label: "Yakunlangan", tone: "warn" },
-  SETTLEMENT_PENDING: { label: "Hisob-kitob tasdig'ida", tone: "warn" },
-  SETTLED: { label: "Hisob-kitob qilingan", tone: "good" },
-  CANCELLED: { label: "Bekor qilingan", tone: "bad" },
+export const CATEGORIES: Record<Category, string> = {
+  CLIP: "Klip", SONG: "Qo'shiq yozish", STUDIO: "Studiya", ADVERTISING: "Reklama", CLOTHES: "Kiyim",
+  TRANSPORT: "Transport", INSTRUMENTS: "Musiqa asboblari", OTHER: "Boshqa",
 };
 
-export const CATEGORIES: Record<ExpenseCategory, string> = {
-  TRANSPORT: "Transport", FOOD: "Ovqatlanish", MUSICIANS: "Musiqachilar", EQUIPMENT: "Texnika",
-  HOTEL: "Mehmonxona", ADVERTISING: "Reklama", OTHER: "Boshqa",
+export const ENTRY_KINDS: Record<EntryKind, string> = {
+  SHARE: "Ulush", WITHDRAWAL: "Pul olish", CORRECTION: "Balans tuzatish", SHORTAGE: "Kamomad", SURPLUS: "Ortiqcha pul",
 };
 
-export const EXPENSE_STATUS: Record<ExpenseStatus, { label: string; tone: Tone }> = {
-  PENDING: { label: "Tasdiq kutilmoqda", tone: "warn" },
-  APPROVED: { label: "Tasdiqlangan", tone: "good" },
-  REJECTED: { label: "Rad etilgan", tone: "bad" },
-  VOIDED: { label: "Bekor qilingan", tone: "neutral" },
+export const MESSAGE_STATUS: Record<MessageStatus, { label: string; tone: Tone }> = {
+  SAVED: { label: "Saqlandi", tone: "good" },
+  WAITING: { label: "Tasdiq kutilmoqda", tone: "warn" },
+  UNCLEAR: { label: "Tushunarsiz", tone: "warn" },
+  FAILED: { label: "Saqlanmadi", tone: "bad" },
+  DISMISSED: { label: "Hisobga olinmadi", tone: "neutral" },
 };
 
-export const TRANSACTION_TYPES: Record<TransactionType, string> = {
-  INCOME: "Tushum", EXPENSE: "Xarajat", ADMIN_COMMISSION: "Komissiya", ARTIST_PAYOUT: "San'atkorga to'lov",
-  PRODUCER_PAYOUT: "Produserga to'lov", ADJUSTMENT: "Tuzatish", REFUND: "Mijozga qaytarish",
+export const SEND_STATUS: Record<SendStatus, { label: string; tone: Tone }> = {
+  PENDING: { label: "Navbatda", tone: "accent" },
+  SENT: { label: "Yuborildi", tone: "good" },
+  FAILED: { label: "Yuborilmadi", tone: "bad" },
 };
 
-export const PAID_STATUS: Record<PaidStatus, { label: string; tone: Tone }> = {
-  PENDING: { label: "Kutilmoqda", tone: "warn" },
-  PARTIAL: { label: "Qisman to'langan", tone: "accent" },
-  PAID: { label: "To'langan", tone: "good" },
-  FAILED: { label: "Amalga oshmadi", tone: "bad" },
-  CANCELLED: { label: "Bekor qilingan", tone: "neutral" },
-};
+export const TARGETS: Record<Target, string> = { GROUP: "Guruh", ARTIST: "Xonanda", PRODUCER: "Produser" };
 
-export const METHODS: Record<Method, string> = { CASH: "Naqd", CARD: "Karta", TRANSFER: "Bank o'tkazmasi" };
+/** A report, line by line, in the order people read it. `always` keeps a line visible when it is zero. */
+export const STATEMENT: { name: string; label: string; always?: boolean; strong?: boolean; gap?: boolean }[] = [
+  { name: "income", label: "Jami kirim", always: true, strong: true },
+  { name: "musicians", label: "Muzikantlar" },
+  { name: "car", label: "Mashina" },
+  { name: "other", label: "Boshqa to'y xarajatlari" },
+  { name: "net", label: "Sof summa", always: true, strong: true },
+  { name: "admin_fee", label: "Admin haqi", always: true },
+  { name: "pool", label: "Xonanda va produser uchun", always: true },
+  { name: "costs", label: "Qo'shimcha xarajatlar" },
+  { name: "artist_share", label: "Xonanda ulushi", always: true, strong: true, gap: true },
+  { name: "producer_share", label: "Produser ulushi", always: true, strong: true },
+  { name: "artist_opening", label: "Xonanda oldingi qoldig'i", gap: true },
+  { name: "artist_withdrawn", label: "Xonanda olgan pul" },
+  { name: "artist_corrected", label: "Xonanda balansi tuzatildi" },
+  { name: "artist_balance", label: "Xonanda balansi", always: true, strong: true },
+  { name: "producer_opening", label: "Produser oldingi qoldig'i", gap: true },
+  { name: "producer_withdrawn", label: "Produser olgan pul" },
+  { name: "producer_corrected", label: "Produser balansi tuzatildi" },
+  { name: "producer_balance", label: "Produser balansi", always: true, strong: true },
+  { name: "received", label: "Qabul qilingan pul", always: true, gap: true },
+  { name: "shortage", label: "Kamomad" },
+  { name: "surplus", label: "Ortiqcha pul" },
+];
 
 export const options = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));

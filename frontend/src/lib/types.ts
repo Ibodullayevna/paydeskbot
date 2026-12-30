@@ -1,14 +1,14 @@
-export type Role = "ADMIN" | "PRODUCER" | "ARTIST";
-export type ServiceType = "WEDDING" | "BIRROV" | "CONCERT" | "PRIVATE" | "OTHER";
-export type ServiceStatus =
-  | "DRAFT" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "SETTLEMENT_PENDING" | "SETTLED";
-export type ExpenseCategory =
-  | "TRANSPORT" | "FOOD" | "MUSICIANS" | "EQUIPMENT" | "HOTEL" | "ADVERTISING" | "OTHER";
-export type ExpenseStatus = "PENDING" | "APPROVED" | "REJECTED" | "VOIDED";
-export type TransactionType =
-  | "INCOME" | "EXPENSE" | "ADMIN_COMMISSION" | "ARTIST_PAYOUT" | "PRODUCER_PAYOUT" | "ADJUSTMENT" | "REFUND";
-export type PaidStatus = "PENDING" | "PARTIAL" | "PAID" | "FAILED" | "CANCELLED";
-export type Method = "CASH" | "CARD" | "TRANSFER";
+/** Shapes of API answers. Money is always a decimal string. */
+export type Role = "ADMIN" | "MANAGER" | "PRODUCER" | "ARTIST";
+export type Currency = "UZS" | "USD";
+export type Party = "ARTIST" | "PRODUCER" | "ADMIN";
+export type LineKind = "INCOME" | "MUSICIANS" | "CAR" | "OTHER";
+export type Category = "CLIP" | "SONG" | "STUDIO" | "ADVERTISING" | "CLOTHES" | "TRANSPORT" | "INSTRUMENTS" | "OTHER";
+export type EntryKind = "SHARE" | "WITHDRAWAL" | "CORRECTION" | "SHORTAGE" | "SURPLUS";
+export type MessageStatus = "SAVED" | "WAITING" | "UNCLEAR" | "FAILED" | "DISMISSED";
+export type SendStatus = "PENDING" | "SENT" | "FAILED";
+export type Target = "GROUP" | "ARTIST" | "PRODUCER";
+export type Period = "day" | "week" | "month" | "year";
 
 export interface Page<T> {
   count: number;
@@ -24,7 +24,6 @@ export interface Me {
   telegram_id: number | null;
   username: string | null;
   is_owner: boolean;
-  can_submit_expenses: boolean;
   can_export_reports: boolean;
   telegram_notifications: boolean;
   totp_enabled: boolean;
@@ -40,24 +39,14 @@ export interface Account {
   telegram_id: number | null;
   is_active: boolean;
   is_owner: boolean;
-  can_submit_expenses: boolean;
   can_export_reports: boolean;
+  artists: string[];
 }
 
-export interface Flow {
-  income: string;
-  expenses: string;
-  net_profit: string;
+export interface PersonRef {
+  id: number;
+  full_name: string;
 }
-
-export interface Debt {
-  due: string;
-  paid: string;
-  remaining: string;
-  overpaid: string;
-}
-
-export type MoneySummary = Flow & Debt & { commission?: string };
 
 interface Profile {
   id: number;
@@ -68,7 +57,12 @@ interface Profile {
   is_active: boolean;
   has_photo: boolean;
   note?: string;
-  money: MoneySummary;
+}
+
+export interface Balance {
+  party: Party;
+  currency: Currency;
+  balance: string;
 }
 
 export interface Artist extends Profile {
@@ -76,166 +70,191 @@ export interface Artist extends Profile {
   producer_name: string | null;
   artist_percentage?: string;
   producer_percentage?: string;
+  group: string | null;
+  admins: PersonRef[];
+  balances?: Balance[];
 }
 
 export interface Producer extends Profile {
   default_percentage: string;
-  artists: { id: number; full_name: string }[];
+  artists: PersonRef[];
 }
 
-export interface Service {
+interface Recorded {
   id: number;
-  title: string;
-  service_type: ServiceType;
+  day: string;
   artist: number;
   artist_name: string;
-  producer: number | null;
-  producer_name: string | null;
-  client_name: string;
-  client_phone: string;
-  address: string;
-  event_date: string;
-  event_time: string | null;
-  agreed_amount: string;
-  received: string;
-  expense_total: string;
-  pending_expenses: string;
-  client_payment_status: PaidStatus;
-  admin_percentage?: string;
-  artist_percentage?: string;
-  producer_percentage?: string;
-  status: ServiceStatus;
-}
-
-export interface ServiceDetail extends Service {
-  cancel_reason: string;
-  notes?: string;
-  attachments: { id: number; name: string; size: number }[];
-  transitions: ServiceStatus[];
-}
-
-export interface Calculation {
-  gross_income: string;
-  approved_expenses: string;
-  net_profit: string;
-  admin_percentage?: string;
-  admin_commission?: string;
-  distributable_profit?: string;
-  artist_percentage?: string;
-  artist_share?: string;
-  producer_percentage?: string;
-  producer_share?: string;
-  distributed: boolean;
-}
-
-export interface Settlement extends Calculation {
-  id: number;
-  status: "PENDING" | "APPROVED" | "DISCARDED" | "REVERSED";
-  approved_by_name: string | null;
-  approved_at: string | null;
-  reversed_at: string | null;
-  reversal_reason: string;
+  created_by: string | null;
   created_at: string;
-  effective_shares?: Record<Role, string>;
-  adjustments?: { id: number; from_party: Role; to_party: Role; amount: string; reason: string; created_at: string }[];
+  voided_at: string | null;
+  voided_by: string | null;
+  void_reason: string;
 }
 
-export interface Expense {
-  id: number;
-  service: number;
-  service_title: string;
-  artist_name: string;
+export interface Line {
+  kind: LineKind;
+  label: string;
+  amount: string;
+  currency: Currency;
+}
+
+export interface Order extends Recorded {
   title: string;
-  category: ExpenseCategory;
-  amount: string;
-  spent_on: string;
-  note: string;
-  status: ExpenseStatus;
-  has_receipt: boolean;
-  submitted_by: number;
-  submitted_by_name: string;
-  decided_by_name: string | null;
-  decision_reason: string;
+  lines: Line[];
+  totals: Partial<Record<Currency, { income: string; spent: string; net: string }>>;
+  admin_percentage: string;
+  artist_percentage?: string;
+  message_text: string | null;
 }
 
-export interface Transaction {
-  id: number;
-  type: TransactionType;
+export interface Cost extends Recorded {
+  category: Category;
   amount: string;
-  cash_delta: string;
-  party: Role | "";
-  service: number;
-  service_title: string;
-  artist_name: string;
-  reverses: number | null;
-  is_reversed: boolean;
-  method: Method | "";
+  currency: Currency;
   note: string;
-  occurred_on: string;
-  created_by_name: string;
+}
+
+export interface Withdrawal extends Recorded {
+  party: Party;
+  amount: string;
+  currency: Currency;
+  note: string;
+  is_debt: boolean;
+}
+
+export interface Receipt extends Recorded {
+  currency: Currency;
+  expected: string;
+  actual: string;
+  difference: string;
+  note: string;
+  handed_by: string | null;
+}
+
+export interface Entry {
+  id: number;
+  day: string;
+  kind: EntryKind;
+  artist: number;
+  artist_name: string;
+  party: Party | null;
+  currency: Currency;
+  amount: string;
+  note: string;
+  created_by: string | null;
   created_at: string;
 }
 
-export interface Payable {
+export interface Delivery {
   id: number;
-  party: "ARTIST" | "PRODUCER";
-  service: number;
-  service_title: string;
-  event_date: string;
-  beneficiary: string;
-  amount: string;
-  paid_amount: string;
-  remaining: string;
-  status: PaidStatus;
+  version: number | null;
+  artist_name: string | null;
+  target: Target;
+  name: string;
+  status: SendStatus;
+  attempts: number;
+  can_retry: boolean;
+  error: string;
+  sent_at: string | null;
+  created_at: string;
 }
 
-export interface Payment {
+export interface DayArtist {
   id: number;
-  payable: Payable;
-  amount: string;
-  method: Method;
-  status: PaidStatus;
-  status_reason: string;
-  paid_on: string;
-  note: string;
+  name: string;
+  orders: number;
+  admins: PersonRef[];
+  due: { currency: Currency; amount: string }[];
 }
 
-export interface Dashboard {
-  totals: MoneySummary;
-  today_income: string;
-  month_income: string;
-  monthly: (Flow & { period: string })[];
-  by_type: (Flow & { service_type: ServiceType })[];
-  by_artist?: (Flow & { id: number; name: string })[];
-  recent_services: Service[];
-  recent_transactions: Transaction[];
-  artists_due?: Debt;
-  producers_due?: Debt;
-  pending_expenses?: number;
-  pending_settlements?: number;
+export interface DayData {
+  date: string;
+  status: "OPEN" | "CLOSED";
+  version: number;
+  closed_at: string | null;
+  closed_by: string | null;
+  unresolved: number;
+  artists: DayArtist[];
+  receipts: Receipt[];
+  deliveries?: Delivery[];
+}
+
+/** Figures of a report. Names missing from the data are hidden from the signed-in role. */
+export type Figures = Record<string, string> & { orders: number };
+export type ByCurrency<T> = Partial<Record<Currency, T>>;
+
+export interface DayReport {
+  version: number;
+  artist: number;
+  artist_name: string;
+  data: ByCurrency<Figures>;
+  created_at: string;
+}
+
+export interface SeriesRow {
+  period: string;
+  income: string;
+  spent: string;
+  net: string;
 }
 
 export interface Report {
   date_from: string;
   date_to: string;
-  period: string;
-  totals: Flow & { commission?: string };
-  series: (Flow & { period: string })[];
-  by_category: { category: ExpenseCategory; expenses: string }[];
-  by_type: (Flow & { service_type: ServiceType })[];
-  by_artist: (Flow & { id: number; name: string })[];
-  by_producer?: (Flow & { id: number; name: string })[];
-  debts: Debt;
-  unpaid: { service_id: number; service: string; party: Role; name: string; remaining: string }[];
-  client_debts?: { service_id: number; service: string; client: string; remaining: string }[];
-  services: { count: number; by_status: { status: ServiceStatus; count: number; agreed: string }[] };
+  period: Period;
+  orders: number;
+  totals: ByCurrency<Figures>;
+  artists: { id: number; name: string; producer: string | null; orders: number; currencies: ByCurrency<Figures> }[];
+  series: ByCurrency<SeriesRow[]>;
+}
+
+interface DashboardPeriod {
+  orders: number;
+  totals: ByCurrency<Figures>;
+}
+
+export interface Dashboard {
+  date: string;
+  artists: number;
+  producers: number;
+  today: DashboardPeriod;
+  week: DashboardPeriod;
+  month: DashboardPeriod;
+  outstanding: ByCurrency<{ amount: string; days: string[] }>;
+  balances?: ByCurrency<Record<Party, string>>;
+  unresolved?: number;
+  series: ByCurrency<SeriesRow[]>;
+}
+
+export interface Group {
+  id: number;
+  title: string;
+  chat_id: number;
+  artist: number | null;
+  artist_name: string | null;
+  is_member: boolean;
+  is_admin: boolean;
+}
+
+export interface GroupMessage {
+  id: number;
+  day: string;
+  sent_at: string;
+  artist: number;
+  artist_name: string | null;
+  sender_name: string | null;
+  group_title: string;
+  text: string;
+  status: MessageStatus;
+  problem: string;
+  has_error: boolean;
 }
 
 export interface Notice {
   id: number;
   kind: string;
   text: string;
-  service: number | null;
   created_at: string;
   read_at: string | null;
 }
@@ -245,7 +264,6 @@ export interface AuditEntry {
   user_name: string | null;
   source: string;
   action: string;
-  object_type: string;
   object_label: string;
   old_values: Record<string, unknown>;
   new_values: Record<string, unknown>;

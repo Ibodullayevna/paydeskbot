@@ -1,3 +1,5 @@
+import type { Currency } from "./types";
+
 const MONTHS = [
   "yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
 ];
@@ -14,7 +16,30 @@ export function digits(value: string): string {
   return (value.startsWith("-") && !isZero ? MINUS : "") + grouped + cents;
 }
 
-export const uzs = (value: string): string => `${digits(value)}${NBSP}UZS`;
+/** Money with its currency: "3 700 000 so'm" or "$1 250,50". */
+export function money(value: string, currency: Currency): string {
+  if (currency !== "USD") return `${digits(value)}${NBSP}so'm`;
+  const text = digits(value);
+  return text.startsWith(MINUS) ? `${MINUS}$${text.slice(1)}` : `$${text}`;
+}
+
+const cents = (value: string): bigint => {
+  const [whole = "0", fraction = ""] = value.replace("-", "").split(".");
+  const size = BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0").slice(0, 2));
+  return value.startsWith("-") ? -size : size;
+};
+
+/** Exact sums of decimal strings, for previews while typing. The server repeats every calculation. */
+export function add(...values: string[]): string {
+  const total = values.reduce((sum, value) => sum + cents(value), 0n);
+  const size = total < 0n ? -total : total;
+  return `${total < 0n ? "-" : ""}${size / 100n}.${String(size % 100n).padStart(2, "0")}`;
+}
+
+/** So'm first, then dollars, wherever both are shown. */
+export const byCurrency = (a: Currency, b: Currency): number => Number(a === "USD") - Number(b === "USD");
+
+export const negate = (value: string): string => (value.startsWith("-") ? value.slice(1) : `-${value}`);
 
 /** Short amount for chart axes and labels. */
 export function compact(value: number): string {
@@ -61,9 +86,10 @@ export function isoDate(value: Date): string {
 
 export const today = (): string => isoDate(new Date());
 
-export function fileSize(bytes: number): string {
-  return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+/** A plain amount for sending, from whatever was typed; grouping spaces are added again for display. */
+export function amountInput(text: string, currency: Currency): string {
+  const clean = (part: string) => part.replace(/\D/g, "");
+  const [whole = "", ...rest] = text.replace(",", ".").split(".");
+  const main = clean(whole).replace(/^0+(?=\d)/, "").slice(0, 12);
+  return currency === "USD" && rest.length ? `${main || "0"}.${clean(rest.join("")).slice(0, 2)}` : main;
 }
-
-/** Digits only, for sending; grouping spaces are added again for display. */
-export const onlyDigits = (text: string): string => text.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 12);

@@ -1,132 +1,46 @@
 # Ma'lumotlar bazasi
 
-Barcha summalar `numeric`, foizlar `numeric(5,2)`. Quyida asosiy ustunlar; to'liq ta'rif har bir appning `models.py` faylida.
-
 ```mermaid
 erDiagram
-  USER ||--o| ARTIST : "profil"
-  USER ||--o| PRODUCER : "profil"
-  USER ||--o{ AUTH_SESSION : ""
-  USER ||--o{ INVITE : ""
-  USER ||--o{ NOTIFICATION : "oladi"
-  USER |o--o{ AUDIT_LOG : "bajaradi"
-  PRODUCER |o--o{ ARTIST : "boshqaradi"
-  ARTIST ||--o{ SERVICE : ""
-  PRODUCER |o--o{ SERVICE : ""
-  SERVICE ||--o{ SERVICE_ATTACHMENT : ""
-  SERVICE ||--o{ EXPENSE : ""
-  SERVICE ||--o{ SETTLEMENT : "faoli bittadan ko'p emas"
-  SERVICE ||--o{ PAYABLE : "har tomonga bitta"
-  SERVICE ||--o{ TRANSACTION : ""
-  SETTLEMENT ||--o{ ADJUSTMENT : ""
-  PAYABLE ||--o{ PAYMENT : ""
-  PAYMENT |o--o{ TRANSACTION : ""
-  EXPENSE |o--o{ TRANSACTION : ""
-  SETTLEMENT |o--o{ TRANSACTION : ""
-  TRANSACTION |o--o| TRANSACTION : "storno"
-
-  USER {
-    bigint telegram_id UK
-    string full_name
-    string role "ADMIN, PRODUCER, ARTIST"
-    bool is_owner
-    bool totp_enabled
-  }
-  ARTIST {
-    bigint producer_id FK
-    numeric default_artist_percentage
-    numeric default_producer_percentage
-  }
-  PRODUCER {
-    numeric default_percentage
-  }
-  SERVICE {
-    string title
-    string service_type
-    date event_date
-    numeric agreed_amount
-    numeric admin_percentage
-    numeric artist_percentage
-    numeric producer_percentage
-    string status "7 holat"
-  }
-  EXPENSE {
-    string category
-    numeric amount
-    date spent_on
-    file receipt
-    string status "PENDING, APPROVED, REJECTED, VOIDED"
-  }
-  SETTLEMENT {
-    numeric gross_income
-    numeric approved_expenses
-    numeric net_profit
-    numeric admin_commission
-    numeric artist_share
-    numeric producer_share
-    json snapshot
-    string status "PENDING, APPROVED, DISCARDED, REVERSED"
-  }
-  ADJUSTMENT {
-    string from_party
-    string to_party
-    numeric amount
-    string reason
-  }
-  TRANSACTION {
-    string type "7 tur"
-    numeric amount
-    numeric cash_delta
-    date occurred_on
-    bigint reverses_id FK
-  }
-  PAYABLE {
-    string party
-    numeric amount
-    numeric paid_amount
-    string status
-  }
-  PAYMENT {
-    numeric amount
-    string method
-    string status "PENDING, PAID, FAILED, CANCELLED"
-    date paid_on
-  }
-  AUDIT_LOG {
-    string action
-    string object_type
-    bigint object_id
-    json old_values
-    json new_values
-    inet ip
-  }
-  NOTIFICATION {
-    string kind
-    string text
-    string delivery
-  }
+  ARTIST ||--o| TELEGRAM_GROUP : guruhi
+  ARTIST ||--o{ ARTIST_ADMIN : adminlari
+  USER ||--o{ ARTIST_ADMIN : biriktirilgan
+  PRODUCER ||--o{ ARTIST : produseri
+  TELEGRAM_GROUP ||--o{ GROUP_MESSAGE : xabarlar
+  GROUP_MESSAGE ||--o{ ORDER : yaratdi
+  DAY ||--o{ ORDER : kuni
+  ARTIST ||--o{ ORDER : toylar
+  ORDER ||--|{ ORDER_LINE : summalar
+  ARTIST ||--o{ COST : xarajatlar
+  ARTIST ||--o{ ACCOUNT : balanslar
+  ACCOUNT ||--o{ ENTRY : jurnal
+  ACCOUNT ||--o{ WITHDRAWAL : pul_olish
+  ARTIST ||--o{ CASH_RECEIPT : pul_qabul
+  DAY ||--o{ DAY_REPORT : yakuniy_hisobot
+  DAY ||--o{ REPORT_DELIVERY : yuborish
 ```
 
-Bog'lanmagan yordamchi jadvallar: `FinanceConfig` (bitta qator, standart komissiya) va `IdempotencyRecord` (foydalanuvchi va kalit bo'yicha saqlangan javob).
-
-## Bazaning o'zi kafolatlaydigan qoidalar
-
-| Qoida | Qanday |
+| Jadval | Mazmuni |
 |---|---|
-| Ulushlar yig'indisi 100% | `CHECK` xizmat va san'atkor jadvallarida |
-| Sof foyda = tushum - xarajat | `CHECK` |
-| Komissiya + ulushlar = sof foyda | `CHECK` |
-| Bir xizmatda bitta faol hisob-kitob | Shartli `UNIQUE` |
-| Bir yozuv faqat bir marta storno qilinadi | `reverses` ustunida `UNIQUE` |
-| Ledger, audit va tuzatishlar o'zgarmaydi | `UPDATE` va `DELETE` ni rad etadigan trigger |
-| Tasdiqlangan hisob-kitob faqat stornoga o'tadi | Trigger |
+| `groups_telegramgroup` | `chat_id` yagona; bitta guruh bitta xonandaga |
+| `groups_artistadmin` | Admin va xonanda bog'lanishi |
+| `groups_groupmessage` | Guruhdagi hisob-kitob matni, holati, javobi. `(chat_id, message_id)` yagona |
+| `books_day` | Ish kuni: ochiq yoki yakunlangan, hisobot versiyasi |
+| `books_order`, `books_orderline` | To'y, uning foizlari va summalari (kirim, muzikantlar, mashina, boshqa) |
+| `books_cost` | Qo'shimcha xarajatlar |
+| `books_account` | Balans: xonanda, tomon (xonanda, produser, admin haqi) va valyuta bo'yicha yagona |
+| `books_entry` | Balans harakatlari jurnali, faqat qo'shiladi |
+| `books_withdrawal` | Olingan pullar, qarz belgisi bilan |
+| `books_cashreceipt` | Sanab olingan pul: kutilgan, haqiqiy, farq |
+| `books_dayreport` | Yakuniy hisobot nusxasi, versiyalari bilan, faqat qo'shiladi |
+| `books_reportdelivery` | Telegramga yuborish navbati, urinishlar va xatolar |
 
-## Ledger belgilari
+## Bazadagi cheklovlar
 
-`amount` o'z turi yo'nalishida yoziladi, storno esa manfiy bo'ladi. `cash_delta` kassadagi pul o'zgarishini bildiradi.
+- Summalar musbat, foizlar 0-100, `farq = haqiqiy - kutilgan`.
+- `books_entry` va `books_dayreport` da UPDATE/DELETE trigger bilan taqiqlangan (`books/0003`).
+- Tashqi kalitlar `PROTECT`: moliyaviy yozuvi bor xonanda yoki kun o'chmaydi.
 
-| Tur | `cash_delta` |
-|---|---|
-| `INCOME` | + |
-| `EXPENSE`, `ARTIST_PAYOUT`, `PRODUCER_PAYOUT`, `REFUND` | - |
-| `ADMIN_COMMISSION`, `ADJUSTMENT` | 0, bu tushgan pulni bo'lish xolos |
+## Migratsiyalar
+
+Yangi: `groups/0001`, `books/0001-0003`, `accounts/0002` (Admin roli), `finance/0002` (yangi kun soati), `notifications/0002` (yangi xabar turlari). Hammasi faqat qo'shadi. Birinchi versiya jadvallari (`services_*`, `expenses_*`, `settlements_*`, `transactions_*`) va ulardagi ma'lumotlar arxiv sifatida qoladi.
